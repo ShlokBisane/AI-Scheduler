@@ -2,7 +2,7 @@
 Subject Ranking + Priority Logic Engine for Master Scheduler AI
 
 This engine handles ALL ranking decisions in Python — NOT by AI guessing.
-Gemini/OpenRouter only extracts structured info from user text.
+OpenRouter only extracts structured info from user text.
 Final ranking, scoring, and scheduling priority is computed deterministically here.
 
 Priority Score = Exam Importance × Date Urgency × Subject Difficulty

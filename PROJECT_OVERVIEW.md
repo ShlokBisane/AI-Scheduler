@@ -7,13 +7,13 @@ The app has two major parts:
 - A FastAPI backend that exposes `/api/*` endpoints.
 - A browser frontend in `public/` that provides the user interface.
 
-The backend stores user and schedule data in Supabase PostgreSQL, and it can talk to either Gemini or OpenRouter for AI-powered schedule generation.
+The backend stores user and schedule data in Supabase PostgreSQL, and it uses OpenRouter for AI-powered schedule generation.
 
 ## Tech stack
 - Python 3 / FastAPI
 - Supabase PostgreSQL via `supabase-py`
 - Plain HTML, CSS, and JavaScript on the frontend
-- Gemini and OpenRouter for AI responses
+- OpenRouter for AI responses
 - Vercel for deployment
 - Web Speech API for voice input
 
@@ -21,7 +21,7 @@ The backend stores user and schedule data in Supabase PostgreSQL, and it can tal
 1. The user opens the frontend in the browser.
 2. Frontend JavaScript calls backend API routes through `public/js/api.js`.
 3. The backend reads and writes data in Supabase.
-4. When the user asks for planning help, the backend sends the prompt to Gemini or OpenRouter.
+4. When the user asks for planning help, the backend sends the prompt to OpenRouter.
 5. The AI response is parsed into structured schedules, which are saved and then rendered in the UI.
 
 ## Main folders
@@ -67,7 +67,6 @@ Vercel deployment configuration. It defines how the app should be built and how 
 Shows the environment variables required for local development and deployment:
 - `SUPABASE_URL`
 - `SUPABASE_KEY`
-- `GEMINI_API_KEY`
 - `OPENROUTER_API_KEY`
 
 #### `.gitignore`
@@ -124,9 +123,8 @@ This file is the persistence layer for almost all user data.
 AI integration layer.
 
 What it does:
-- Sends chat requests to Gemini
 - Sends chat requests to OpenRouter
-- Streams responses from both providers
+- Streams responses from OpenRouter
 - Builds the final message list with system prompts and profile context
 - Generates chat titles from the first message
 - Extracts schedule JSON from AI responses
@@ -318,7 +316,7 @@ What it does:
 1. User types a message in the chat UI.
 2. `public/js/chat.js` sends it through `public/js/api.js`.
 3. `api/index.py` receives the request.
-4. `backend/ai_engine.py` calls Gemini or OpenRouter.
+4. `backend/ai_engine.py` calls OpenRouter.
 5. The response is stored in Supabase through `backend/database.py`.
 6. The frontend renders the response and any schedule cards.
 
@@ -332,7 +330,6 @@ What it does:
 The project expects these variables in Vercel or local `.env`:
 - `SUPABASE_URL`
 - `SUPABASE_KEY`
-- `GEMINI_API_KEY`
 - `OPENROUTER_API_KEY`
 
 ## Deployment notes

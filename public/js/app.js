@@ -16,9 +16,7 @@ const App = (() => {
         History.init();
 
         setupSidebar();
-        setupProviderToggle();
         setupModeToggle();
-        loadSettings();
         refreshChatList();
 
         // Auto-expire past schedules on page load
@@ -181,58 +179,6 @@ const App = (() => {
             studentBtn.classList.remove('active');
             Chat.setMode('teacher');
         });
-    }
-
-    // ─── Provider Toggle (Footer) ──────────────────────
-
-    function setupProviderToggle() {
-        const toggleGemini = document.getElementById('toggle-gemini');
-        const toggleOpenrouter = document.getElementById('toggle-openrouter');
-
-        if (!toggleGemini || !toggleOpenrouter) return;
-
-        toggleGemini.addEventListener('click', async () => {
-            toggleGemini.classList.add('active');
-            toggleOpenrouter.classList.remove('active');
-            try {
-                await Api.saveSettings({ active_provider: 'gemini' });
-            } catch (err) {
-                // silent
-            }
-        });
-
-        toggleOpenrouter.addEventListener('click', async () => {
-            toggleOpenrouter.classList.add('active');
-            toggleGemini.classList.remove('active');
-            try {
-                await Api.saveSettings({ active_provider: 'openrouter' });
-            } catch (err) {
-                // silent
-            }
-        });
-    }
-
-    // ─── Load Settings ─────────────────────────────────
-
-    async function loadSettings() {
-        try {
-            const settings = await Api.getSettings();
-            
-            const toggleGemini = document.getElementById('toggle-gemini');
-            const toggleOpenrouter = document.getElementById('toggle-openrouter');
-
-            // Set active provider
-            const provider = settings.active_provider || 'gemini';
-            if (provider === 'openrouter') {
-                if (toggleOpenrouter) toggleOpenrouter.classList.add('active');
-                if (toggleGemini) toggleGemini.classList.remove('active');
-            } else {
-                if (toggleGemini) toggleGemini.classList.add('active');
-                if (toggleOpenrouter) toggleOpenrouter.classList.remove('active');
-            }
-        } catch (err) {
-            // Settings may not exist yet
-        }
     }
 
     // ─── Auto-expire old schedules ──────────────────────

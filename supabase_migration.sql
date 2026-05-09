@@ -6,9 +6,7 @@
 -- Settings table (single-row config)
 CREATE TABLE IF NOT EXISTS settings (
     id INTEGER PRIMARY KEY DEFAULT 1,
-    gemini_api_key TEXT DEFAULT '',
     openrouter_api_key TEXT DEFAULT '',
-    active_provider TEXT DEFAULT 'gemini',
     user_name TEXT DEFAULT '',
     user_type TEXT DEFAULT 'student',
     profile_json TEXT DEFAULT '{}',

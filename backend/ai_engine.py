@@ -1,5 +1,5 @@
 """
-AI Engine — Supports Gemini API and OpenRouter API with provider toggle.
+AI Engine — OpenRouter API only.
 Robust schedule JSON extraction that never shows raw code to users.
 """
 
@@ -10,68 +10,12 @@ from typing import Generator, List, Dict, Optional
 from backend.prompts import build_student_prompt, build_teacher_prompt, CHAT_TITLE_PROMPT
 
 
-# ─── Gemini API ─────────────────────────────────────────────
-
-GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
-
-
-def chat_gemini(api_key: str, messages: List[Dict], model: str = "gemini-2.0-flash") -> str:
-    """Send chat to Gemini API and return full response."""
-    url = f"{GEMINI_BASE_URL}/chat/completions"
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {api_key}"
-    }
-    payload = {
-        "model": model,
-        "messages": messages,
-        "temperature": 0.7
-    }
-    
-    resp = requests.post(url, headers=headers, json=payload, timeout=60)
-    resp.raise_for_status()
-    data = resp.json()
-    return data["choices"][0]["message"]["content"]
-
-
-def stream_gemini(api_key: str, messages: List[Dict], model: str = "gemini-2.0-flash") -> Generator[str, None, None]:
-    """Stream chat response from Gemini API."""
-    url = f"{GEMINI_BASE_URL}/chat/completions"
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {api_key}"
-    }
-    payload = {
-        "model": model,
-        "messages": messages,
-        "temperature": 0.7,
-        "stream": True
-    }
-    
-    resp = requests.post(url, headers=headers, json=payload, timeout=120, stream=True)
-    resp.raise_for_status()
-    
-    for line in resp.iter_lines(decode_unicode=True):
-        if line and line.startswith("data: "):
-            data_str = line[6:]
-            if data_str.strip() == "[DONE]":
-                break
-            try:
-                chunk = json.loads(data_str)
-                delta = chunk.get("choices", [{}])[0].get("delta", {})
-                content = delta.get("content", "")
-                if content:
-                    yield content
-            except json.JSONDecodeError:
-                continue
-
-
 # ─── OpenRouter API ─────────────────────────────────────────
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
 
-def chat_openrouter(api_key: str, messages: List[Dict], model: str = "google/gemini-2.0-flash-001") -> str:
+def chat_openrouter(api_key: str, messages: List[Dict], model: str = "openai/gpt-4o-mini") -> str:
     """Send chat to OpenRouter API and return full response."""
     url = f"{OPENROUTER_BASE_URL}/chat/completions"
     headers = {
@@ -92,7 +36,7 @@ def chat_openrouter(api_key: str, messages: List[Dict], model: str = "google/gem
     return data["choices"][0]["message"]["content"]
 
 
-def stream_openrouter(api_key: str, messages: List[Dict], model: str = "google/gemini-2.0-flash-001") -> Generator[str, None, None]:
+def stream_openrouter(api_key: str, messages: List[Dict], model: str = "openai/gpt-4o-mini") -> Generator[str, None, None]:
     """Stream chat response from OpenRouter API."""
     url = f"{OPENROUTER_BASE_URL}/chat/completions"
     headers = {
@@ -147,33 +91,21 @@ def build_messages(chat_messages: List[Dict], mode: str = "student",
     return messages
 
 
-def get_ai_response(provider: str, api_key: str, messages: List[Dict],
+def get_ai_response(api_key: str, messages: List[Dict],
                     mode: str = "student", profile: dict = None) -> str:
-    """Get full AI response using the specified provider."""
+    """Get full AI response using OpenRouter."""
     formatted = build_messages(messages, mode, profile)
-    
-    if provider == "gemini":
-        return chat_gemini(api_key, formatted)
-    elif provider == "openrouter":
-        return chat_openrouter(api_key, formatted)
-    else:
-        raise ValueError(f"Unknown provider: {provider}")
+    return chat_openrouter(api_key, formatted)
 
 
-def stream_ai_response(provider: str, api_key: str, messages: List[Dict],
+def stream_ai_response(api_key: str, messages: List[Dict],
                        mode: str = "student", profile: dict = None) -> Generator[str, None, None]:
-    """Stream AI response using the specified provider."""
+    """Stream AI response using OpenRouter."""
     formatted = build_messages(messages, mode, profile)
-    
-    if provider == "gemini":
-        yield from stream_gemini(api_key, formatted)
-    elif provider == "openrouter":
-        yield from stream_openrouter(api_key, formatted)
-    else:
-        raise ValueError(f"Unknown provider: {provider}")
+    yield from stream_openrouter(api_key, formatted)
 
 
-def generate_chat_title(provider: str, api_key: str, first_message: str) -> str:
+def generate_chat_title(api_key: str, first_message: str) -> str:
     """Generate a short chat title based on the first message."""
     messages = [
         {"role": "system", "content": CHAT_TITLE_PROMPT},
@@ -181,10 +113,7 @@ def generate_chat_title(provider: str, api_key: str, first_message: str) -> str:
     ]
     
     try:
-        if provider == "gemini":
-            title = chat_gemini(api_key, messages)
-        else:
-            title = chat_openrouter(api_key, messages)
+        title = chat_openrouter(api_key, messages)
         # Clean up
         title = title.strip().strip('"').strip("'")
         if len(title) > 50:

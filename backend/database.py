@@ -50,8 +50,7 @@ def get_settings():
 
 
 def update_settings(**kwargs):
-    allowed = ['gemini_api_key', 'openrouter_api_key', 'active_provider',
-               'user_name', 'user_type', 'profile_json']
+    allowed = ['openrouter_api_key', 'user_name', 'user_type', 'profile_json']
     fields = {k: v for k, v in kwargs.items() if k in allowed}
     if not fields:
         return

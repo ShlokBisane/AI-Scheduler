@@ -50,7 +50,6 @@ app.add_middleware(
 )
 
 # ─── API Keys from Environment Variables ────────────────────
-DEFAULT_GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 DEFAULT_OPENROUTER_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 
 
@@ -59,9 +58,6 @@ async def startup_event():
     """Seed API keys on first startup and expire old schedules."""
     try:
         settings = get_settings()
-        if settings and not settings.get('gemini_api_key'):
-            if DEFAULT_GEMINI_KEY:
-                update_settings(gemini_api_key=DEFAULT_GEMINI_KEY)
         if settings and not settings.get('openrouter_api_key'):
             if DEFAULT_OPENROUTER_KEY:
                 update_settings(openrouter_api_key=DEFAULT_OPENROUTER_KEY)
@@ -82,9 +78,7 @@ class ChatMessage(BaseModel):
     mode: Optional[str] = "student"
 
 class SettingsUpdate(BaseModel):
-    gemini_api_key: Optional[str] = None
     openrouter_api_key: Optional[str] = None
-    active_provider: Optional[str] = None
     user_name: Optional[str] = None
     user_type: Optional[str] = None
 
@@ -112,20 +106,12 @@ class MissedDayRequest(BaseModel):
 
 # ─── Helper ────────────────────────────────────────────────
 
-def _get_api_credentials():
-    """Get active provider and API key from settings."""
+def _get_openrouter_key():
+    """Get OpenRouter API key from settings or environment."""
     settings = get_settings()
-    if not settings:
-        return "gemini", DEFAULT_GEMINI_KEY
-
-    provider = settings.get('active_provider', 'gemini')
-
-    if provider == 'gemini':
-        api_key = settings.get('gemini_api_key', '') or DEFAULT_GEMINI_KEY
-    else:
-        api_key = settings.get('openrouter_api_key', '') or DEFAULT_OPENROUTER_KEY
-
-    return provider, api_key
+    if settings and settings.get('openrouter_api_key'):
+        return settings.get('openrouter_api_key')
+    return DEFAULT_OPENROUTER_KEY
 
 
 # ─── Health ─────────────────────────────────────────────────
@@ -141,10 +127,8 @@ async def health_check():
 async def api_get_settings():
     settings = get_settings()
     if not settings:
-        return {"active_provider": "gemini", "has_gemini_key": False, "has_openrouter_key": False}
+        return {"has_openrouter_key": False}
     return {
-        "active_provider": settings.get("active_provider", "gemini"),
-        "has_gemini_key": bool(settings.get("gemini_api_key")),
         "has_openrouter_key": bool(settings.get("openrouter_api_key")),
         "user_name": settings.get("user_name", ""),
         "user_type": settings.get("user_type", "student"),
@@ -208,10 +192,10 @@ async def api_delete_chat(chat_id: int):
 
 @app.post("/api/chat/stream")
 async def api_chat_stream(data: ChatMessage):
-    provider, api_key = _get_api_credentials()
+    api_key = _get_openrouter_key()
 
     if not api_key:
-        raise HTTPException(status_code=400, detail=f"No API key configured for {provider}.")
+        raise HTTPException(status_code=400, detail="No OpenRouter API key configured.")
 
     profile = get_profile()
     mode = data.mode or "student"
@@ -233,7 +217,7 @@ async def api_chat_stream(data: ChatMessage):
             # Send chat_id first as meta
             yield f"data: {json.dumps({'type': 'meta', 'chat_id': chat_id})}\n\n"
 
-            for chunk in stream_ai_response(provider, api_key, msg_list, mode, profile):
+            for chunk in stream_ai_response(api_key, msg_list, mode, profile):
                 full_response += chunk
                 yield f"data: {json.dumps({'type': 'chunk', 'content': chunk})}\n\n"
 
@@ -246,7 +230,7 @@ async def api_chat_stream(data: ChatMessage):
             chat_title = "New Chat"
             if is_new_chat:
                 try:
-                    chat_title = generate_chat_title(provider, api_key, data.content)
+                    chat_title = generate_chat_title(api_key, data.content)
                     update_chat_title(chat_id, chat_title)
                 except:
                     chat_title = " ".join(data.content.split()[:5])
